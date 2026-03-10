@@ -13,6 +13,7 @@ pub mod ecc {
 pub mod utils {
     pub mod hash160;
     pub mod hash256;
+    pub mod base58;
 }
 #[cfg(test)]
 mod tests {
