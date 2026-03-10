@@ -10,6 +10,10 @@ pub mod ecc {
     pub mod keys;
     pub mod ecdsa;
 }
+pub mod utils {
+    pub mod hash160;
+    pub mod hash256;
+}
 #[cfg(test)]
 mod tests {
     use super::*;
