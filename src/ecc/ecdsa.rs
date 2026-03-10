@@ -170,3 +170,137 @@ pub fn verify(public_key: &PublicKey, message_hash: &[u8], signature: &Signature
     let point_x_mod_n = Scalar::new(point_x);
     &point_x_mod_n == &signature.r
 }
+
+impl Signature {
+    /// Encode the signature in Distinguished Encoding Rules (DER) format
+    /// 
+    /// DER format for ECDSA signatures:
+    /// SEQUENCE {
+    ///   r INTEGER,
+    ///   s INTEGER
+    /// }
+    pub fn to_der(&self) -> Vec<u8> {
+        // Write your implementation
+        let r_bytes = self.encode_integer(&self.r);
+        let s_bytes = self.encode_integer(&self.s);
+
+        let content_length = r_bytes.len() + s_bytes.len();
+
+        let mut result = vec![0x30];
+        // sequence marker
+        result.extend(Self::length_to_bytes(content_length));
+       
+        result.extend(r_bytes);
+        result.extend(s_bytes);
+        result
+
+    }
+
+    /// Parse a DER-encoded signature
+    /// 
+    /// Returns None if the DER encoding is invalid
+    pub fn from_der(der_bytes: &[u8]) -> Option<Self> {
+        // Write your implementation
+        if der_bytes.len() < 2 || der_bytes[0] != 0x30 {
+            return None;
+        }
+        let (total_length, len_size) = Self::decode_length(&der_bytes[1..])?;
+        let content_start = 1 + len_size;
+
+        if der_bytes.len()< content_start + total_length {
+            return None;
+        } 
+
+        // Decode r
+        let r_slice = &der_bytes[content_start..];
+        let (r_value, r_consumed) = Self::decode_integer(r_slice)?;
+        let s_slice = &r_slice[r_consumed..];
+        let (s_value, _s_consumed) = Self::decode_integer(s_slice)?;
+        if r_consumed + _s_consumed != total_length { return None; }
+        Some(Signature {
+            r: Scalar::new(r_value),
+            s: Scalar::new(s_value),
+        })
+    }
+
+    /// (Optional) helper methods
+
+    /// Encode a scalar as a DER INTEGER
+    fn encode_integer(&self, scalar: &Scalar) -> Vec<u8> {
+        // Write your implementation
+        let mut bytes = scalar.value().to_bytes_be();
+        while bytes.len() > 1 && bytes[0] == 0x00 { bytes.remove(0);}
+        // if high hit is set, add 0x00 to indicate positve
+        if bytes[0] >= 0x80 {
+            bytes.insert(0, 0x00);
+        }
+
+        let mut result = vec![0x02];
+
+        result.extend(Self::length_to_bytes(bytes.len()));
+        result.extend(bytes);
+        result
+    }
+
+    /// Convert length to minimal byte representation
+    fn length_to_bytes(length: usize) -> Vec<u8> {
+        // Write your implementation
+        if length < 0x80 {
+        vec![length as u8]               // Short form: just the byte
+    } else {
+        let bytes = length.to_be_bytes();
+        let bytes: Vec<u8> = bytes.into_iter().skip_while(|&b| b == 0).collect();
+        let mut result = vec![0x80 | bytes.len() as u8];  // Long form marker
+        result.extend(bytes);
+        result
+    }
+
+    }
+
+    /// Decode DER length field
+    /// Returns (length, bytes_consumed)
+    fn decode_length(bytes: &[u8]) -> Option<(usize, usize)> {
+        // Write your implementation
+          if bytes.is_empty() {
+        return None;
+    }
+    if bytes[0] < 0x80 {
+        // Short form
+        Some((bytes[0] as usize, 1))
+    } else {
+        // Long form
+        let num_bytes = (bytes[0] & 0x7F) as usize;
+        if bytes.len() < 1 + num_bytes {
+            return None;
+        }
+        let mut length: usize = 0;
+        for i in 0..num_bytes {
+            length = (length << 8) | bytes[1 + i] as usize;
+        }
+        Some((length, 1 + num_bytes))
+
+    }}
+
+    /// Decode DER INTEGER
+    /// Returns (value, bytes_consumed)
+    fn decode_integer(bytes: &[u8]) -> Option<(BigUint, usize)> {
+        // Write your implementation
+        if bytes.len() < 2 || bytes[0] != 0x02 {
+            return None;
+        }
+
+        let (length, len_size) = Signature::decode_length(&bytes[1..])?;
+        let start = 1 + len_size;
+        let end = start + length;
+
+        if bytes.len() < end {
+            return None;
+        }
+        let int_bytes = &bytes[start..end];
+        if int_bytes.len() > 1 && int_bytes[0] == 0x00 && int_bytes[1] < 0x80 {
+            return None;
+        }
+        let value = BigUint::from_bytes_be(int_bytes);
+        Some((value, end))
+    }
+}
