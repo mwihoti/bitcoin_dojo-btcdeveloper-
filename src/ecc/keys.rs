@@ -2,6 +2,10 @@ use super::scalar::Scalar;
 use super::curve::Point;
 use super::field::FieldElement;
 use num_bigint::BigUint;
+use crate::utils::address_types::AddressType;
+ use crate::utils::address_types::Network;
+
+
 
 #[derive(Debug, Clone)]
 pub struct PrivateKey {
@@ -138,5 +142,68 @@ impl PublicKey {
         let point = Point::new(Some(x), Some(final_y));
         Ok(PublicKey { point })
     }
+
+
+      /// Generate a Bitcoin address of the specified type
+    pub fn address(&self, address_type: AddressType, network: Network) -> String {
+        // Write your implementation
+        // hash the public key
+       match address_type { 
+         AddressType::P2PKH => {
+            let sec = self.to_sec(true);
+            let hash = crate::utils::hash160::hash160(&sec);
+
+            let mut payload = Vec::with_capacity(21);
+            payload.push(network.p2pkh_version());
+            payload.extend_from_slice(&hash);
+            crate::utils::base58::encode_base58_check(&payload)}
+         }
+        
+    }
+
+    /// Convenience method for generating P2PKH addresses
+    pub fn p2pkh_address(&self, network: Network) -> String {
+        // Write your implementation
+        self.address(AddressType::P2PKH, network)
+    }
 }
- 
+
+#[cfg(test)]
+mod output_tests {
+    use super::*;
+    use crate::utils::address_types::{AddressType, Network};
+
+    #[test]
+    fn generate_and_view_my_keys() {
+        // generate a random private key
+        let private_key = PrivateKey::new();
+        // derive the public key
+        let public_key = private_key.public_key();
+
+        // generate the bitcoin addresses
+        let mainnet_address = public_key.p2pkh_address(Network::Mainnet);
+        let testnet_address = public_key.p2pkh_address(Network::Testnet);
+
+        // Get the public key in SEC formats
+
+        let pubkey_compressed = public_key.to_sec(true);
+        let pubkey_uncompressed = public_key.to_sec(false);
+
+        // print them out!
+              println!("\n=================================================");
+              println!(" Secret Private Key (scalar): {:?}", private_key.scalar().value());
+                     println!("\n=================================================");
+
+                     println!("Public Key (Compressed): {}", hex::encode(&pubkey_compressed));
+                     println!("Public Key (Uncompressed): {}", hex::encode(&pubkey_uncompressed));
+
+                     println!("\n=================================================");
+                     println!("Bitcoin Mainnet Address (P2PKH): {}", mainnet_address);
+                     println!("Bitcoin Testnet Address (P2PKH): {}", testnet_address);
+                     println!("\n=================================================");
+
+            
+
+
+    }
+}

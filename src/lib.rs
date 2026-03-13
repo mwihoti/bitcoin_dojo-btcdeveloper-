@@ -14,7 +14,12 @@ pub mod utils {
     pub mod hash160;
     pub mod hash256;
     pub mod base58;
+    pub mod address_types;
+    
 }
+pub use ecc::util::{secure_random_bytes, sha256};
+pub use utils::hash160::hash160;
+
 #[cfg(test)]
 mod tests {
     use super::*;

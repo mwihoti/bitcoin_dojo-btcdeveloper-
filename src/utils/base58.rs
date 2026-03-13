@@ -25,6 +25,7 @@ pub fn encode_base58(input: &[u8]) -> String {
         }
 
         while carry > 0 {
+
             digits.push((carry % 58) as u8);
             carry /= 58;
         }
