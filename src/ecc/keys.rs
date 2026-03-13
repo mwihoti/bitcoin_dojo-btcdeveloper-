@@ -3,8 +3,8 @@ use super::curve::Point;
 use super::field::FieldElement;
 use num_bigint::BigUint;
 use crate::utils::address_types::AddressType;
- use crate::utils::address_types::Network;
-
+use crate::utils::address_types::Network;
+use crate::utils::base58;
 
 
 #[derive(Debug, Clone)]
@@ -38,6 +38,24 @@ impl PrivateKey {
     
     pub fn scalar(&self) -> &Scalar {
         &self.scalar
+    }
+
+
+    /// Convert private key to Wallet Import Format (WIF)
+    /// WIF is a Base58Check encoded format for Bitcoin private keys
+    /// compressed: if true, indicates the public key should be compressed
+    pub fn to_wif(&self, network: Network, compressed: bool) -> String {
+        // Write your implementation
+        let mut payload = Vec::new();
+        payload.push(network.wif_version());
+        // add the 32
+        payload.extend_from_slice(&self.scalar().as_bytes());
+        if compressed {
+            payload.push(0x01);
+        }
+       base58::encode_base58_check(&payload)
+       
+        
     }
   
 }
