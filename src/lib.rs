@@ -15,7 +15,12 @@ pub mod utils {
     pub mod hash256;
     pub mod base58;
     pub mod address_types;
+    pub mod varint;
+
     
+}
+pub mod transaction {
+    pub mod tx;
 }
 pub use ecc::util::{secure_random_bytes, sha256};
 pub use utils::hash160::hash160;
