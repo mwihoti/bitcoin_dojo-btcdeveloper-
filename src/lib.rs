@@ -21,6 +21,9 @@ pub mod utils {
 }
 pub mod transaction {
     pub mod tx;
+    pub mod tx_input;
+    pub mod tx_output;
+
 }
 pub use ecc::util::{secure_random_bytes, sha256};
 pub use utils::hash160::hash160;
